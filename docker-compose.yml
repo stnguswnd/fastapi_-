@@ -1,0 +1,29 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: marketing-agent-postgres
+    environment:
+      POSTGRES_USER: marketing
+      POSTGRES_PASSWORD: marketing
+      POSTGRES_DB: marketing_agent
+    ports:
+      - "5432:5432"
+    volumes:
+      - marketing_agent_pg:/var/lib/postgresql/data
+      - ./sql/init_supabase.sql:/docker-entrypoint-initdb.d/01-init.sql
+
+  api:
+    build: .
+    container_name: marketing-agent-api
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://marketing:marketing@postgres:5432/marketing_agent
+    ports:
+      - "8000:8000"
+    depends_on:
+      - postgres
+    command: uvicorn marketing_agent.api.main:app --host 0.0.0.0 --port 8000
+
+volumes:
+  marketing_agent_pg:
